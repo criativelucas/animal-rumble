@@ -1,4 +1,28 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Jogo de tabuleiro 3D com animais: quatro mapas, passeios de carrinho, tirolesa e tartaruga, cartas para colecionar e a caça à Lupa Dourada. Jogue grátis no navegador.">
+<meta name="theme-color" content="#1a7f9e">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Animal Rumble">
+<link rel="canonical" href="https://criativelucas.github.io/animal-rumble/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Animal Rumble">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://criativelucas.github.io/animal-rumble/">
+<meta property="og:title" content="Animal Rumble">
+<meta property="og:description" content="Jogo de tabuleiro 3D com animais: quatro mapas, passeios de carrinho, tirolesa e tartaruga, cartas para colecionar e a caça à Lupa Dourada. Jogue grátis no navegador.">
+<meta property="og:image" content="https://criativelucas.github.io/animal-rumble/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ilha do jogo vista de cima, com trilhas de casas coloridas, pontes e florestas">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Animal Rumble">
+<meta name="twitter:description" content="Jogo de tabuleiro 3D com animais: quatro mapas, passeios de carrinho, tirolesa e tartaruga, cartas para colecionar e a caça à Lupa Dourada. Jogue grátis no navegador.">
+<meta name="twitter:image" content="https://criativelucas.github.io/animal-rumble/og.jpg">
 <title>Animal Rumble</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@500;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&display=swap">
@@ -2676,7 +2700,9 @@ function buildSeg(s){
   else if(s.kind==='sand')H=pts.map((_,i)=>.35+(hA-.35)*smooth(.2,0,u(i))+(hB-.35)*smooth(.8,1,u(i)));
   else H=pts.map((_,i)=>{const d=u(i)*L;return d<7.5?hA+(1-hA)*d/7.5:d>L-7.5?1+(hB-1)*(d-(L-7.5))/7.5:.65});
   pts.forEach((p,i)=>p.y=H[i]);
-  if(s.kind==='walk')pts.forEach(p=>addSample(p.x,p.z,p.y,0));
+  if(s.kind==='walk'){const wet=pts.map(p=>s.a.board==='main'&&baseHeight(p.x,p.z)<.35&&mainBiome(p.x,p.z)==='pantanal'),dk=pts.map((_,i)=>{const d=u(i)*L;if(d<3||d>L-3)return 0;for(let j=Math.max(0,i-3);j<=Math.min(n,i+3);j++)if(wet[j])return 1;return 0});
+    let st=-1;dk.forEach((w,i)=>{if(w&&st<0)st=i;if((!w||i===n)&&st>=0){const e=w?i:i-1;if((e-st)*L/n>4){const D=s.decks=s.decks||[],l=D[D.length-1];if(l&&st*L/n-l[1]<6)l[1]=e*L/n;else D.push([st*L/n,e*L/n])}st=-1}});
+    const on=i=>s.decks?.some(([a,b])=>u(i)*L>=a-.01&&u(i)*L<=b+.01);pts.forEach((p,i)=>on(i)?addSample(p.x,p.z,-9,1):addSample(p.x,p.z,p.y,0))}
   else if(s.ride==='cart')pts.forEach(p=>addSample(p.x,p.z,p.y-.8,1));
   else if(s.floatZone&&s.a.board==='pt')pts.forEach((p,i)=>{const d=u(i)*L;if(d>8&&d<L-8)addSample(p.x,p.z,.5,0)});
   else if((s.kind==='sand'&&!(s.floatZone&&s.a.board==='cv'))||s.canopy)pts.forEach(p=>addSample(p.x,p.z,-.4,1));
@@ -2685,6 +2711,7 @@ function buildSeg(s){
   idx.push(n);chain.push(s.b);
   for(let k=0;k<chain.length-1;k++)chain[k].out.push({to:chain[k+1].id,pts:pts.slice(idx[k],idx[k+1]+1).map(v=>v.clone()),kind:s.kind,seg:s,first:k===0});
   Object.assign(s,{pts,L,cum:cumOf(pts),chain,idx});
+  if(s.decks)chain.forEach((c,k)=>{const d=u(idx[k])*L;if(!c.key&&s.decks.some(([a,b])=>d>=a&&d<=b))c.deck=1});
 }
 function buildGraph(){
   const M=mainP,K=n=>[KEY[n].x,KEY[n].z];
@@ -3521,17 +3548,18 @@ async function initWorld(prog=async()=>{}){
   const ribbon={pos:[],idx:[]},ribbonT={pos:[],idx:[]},ribbonF={pos:[],idx:[]},arrows=[],planks=[],ropes=[],hang=[],piles=[];
   const strip=(R,pts,a0,a1,w,dy)=>{const cum=cumOf(pts),Lt=cum[cum.length-1];a1=Math.min(a1,Lt);if(a1-a0<.3)return;const P=new THREE.Vector3(),T=new THREE.Vector3(),n=Math.max(1,Math.ceil((a1-a0)/.7));
     for(let i=0;i<=n;i++){const d=a0+(a1-a0)*i/n;pathAt(pts,cum,d/Lt,P);dirAt(pts,cum,d,T);const lx=T.z*w/2,lz=-T.x*w/2,b=R.pos.length/3;R.pos.push(P.x+lx,P.y+dy,P.z+lz,P.x-lx,P.y+dy,P.z-lz);if(i)R.idx.push(b-2,b-1,b,b-1,b+1,b)}};
-  const RW=2.85,deck=(pts,a0,a1,rails,avoid=[],ends=[1,1])=>{const cum=cumOf(pts),Lt=cum[cum.length-1],P=new THREE.Vector3(),T=new THREE.Vector3(),side=[[],[]];let k=0;
+  const RW=2.85,deck=(pts,a0,a1,rails,avoid=[],ends=[1,1],dy=.3)=>{const cum=cumOf(pts),Lt=cum[cum.length-1],P=new THREE.Vector3(),T=new THREE.Vector3(),side=[[],[]];let k=0;
     for(let d=a0+.36;d<a1;d+=.74,k++){pathAt(pts,cum,d/Lt,P);dirAt(pts,cum,d,T);const nd=avoid.find(o=>Math.abs(o.a-d)<3.1);
-      planks.push({x:P.x,y:nd?Math.min(P.y+.3,nd.y+.05):P.y+.3,z:P.z,ry:Math.atan2(T.x,T.z),c:k%3?0xb98552:0xa8744a,wide:rails});
+      planks.push({x:P.x,y:nd?Math.min(P.y+dy,nd.y+.05):P.y+dy,z:P.z,ry:Math.atan2(T.x,T.z),c:k%3?0xb98552:0xa8744a,wide:rails});
       const lx=T.z,lz=-T.x;
       if(rails){if(k%2===0)for(const sg of[1,-1])side[sg>0?0:1].push(new THREE.Vector3(P.x+lx*RW*sg,P.y+1.95,P.z+lz*RW*sg));if(k%4===0)for(const sg of[1,-1])hang.push({x:P.x+lx*RW*sg,y:P.y+.4,z:P.z+lz*RW*sg})}
-      else if(k%4===0)for(const sg of[1,-1])piles.push({x:P.x+lx*1.7*sg,y:P.y-2.4,z:P.z+lz*1.7*sg})}
+      else if(k%4===0&&!nd)for(const sg of[1,-1])piles.push({x:P.x+lx*1.7*sg,y:P.y-2.4,z:P.z+lz*1.7*sg})}
     if(rails){side.forEach(S=>S.length>1&&ropes.push(S));[0,Lt].forEach((e,j)=>{if(!ends[j])return;const q=pathAt(pts,cum,e/Lt,new THREE.Vector3());dirAt(pts,cum,e,T);for(const sg of[1,-1])piles.push({x:q.x+T.z*RW*sg,y:q.y-.4,z:q.z-T.x*RW*sg,s:1.2})})}};
   for(const s of SEGS){
     const arcs=s.idx.map(j=>s.cum[j]);
     if(s.kind==='ride')continue;
     if(s.kind==='boat'){deck(s.pts,0,7.5,false);deck(s.pts,s.L-7.5,s.L,false);continue}
+    if(s.decks)s.decks.forEach(([a,b])=>deck(s.pts,a,b,false,s.chain.map((n,k)=>n.key?null:{a:arcs[k],y:n.y}).filter(Boolean),[0,0],0));
     if(s.kind==='bridge'){const two=n=>SEGS.filter(t=>t.kind==='bridge'&&(t.a===n||t.b===n)).length>1;deck(s.pts,0,s.L,true,s.chain.map((n,k)=>n.key?null:{a:arcs[k],y:n.y}).filter(Boolean),[!two(s.a),!two(s.b)])}
     for(let k=0;k<s.chain.length-1;k++){
       const a=arcs[k]+(s.chain[k].key?0:2.5),b=arcs[k+1]-(s.chain[k+1].key?0:2.5);
@@ -3808,7 +3836,7 @@ function loop(t){
     sp.position.x+=(tx-sp.position.x)*Math.min(1,dt*5);sp.position.z+=(tz-sp.position.z)*Math.min(1,dt*5);sp.position.y=P.y+2.5+Math.abs(Math.sin(s*4+j*1.7))*.45;sp.visible=board})});
   for(const k of B.tokens||[])if(k.path){k.t=Math.min(1,k.t+dt/k.dur);k.e=k.t*k.t*(3-2*k.t)*.4+k.t*.6;pathAt(k.path,k.cum,k.e,k.g.position);k.g.position.y+=Math.sin(Math.PI*k.t)*k.hop;if(k.t>=1){const r=k.done;if(k.hop>.3){k.land=.18;k.dk=0}k.path=k.done=null;if(r)r()}}
   if(B.ride&&B.tokens){const k=B.tokens[G.players.indexOf(B.ride.p)],m=B.ride.m;if(k){const P=k.g.position,dx=P.x-m.position.x,dz=P.z-m.position.z;if(dx*dx+dz*dz>1e-4)m.rotation.y=Math.atan2(dx,dz);m.position.set(P.x,P.y-TOP+m.userData.dy,P.z)}}
-  coinFx(dt,board);
+  coinFx(dt,board);rideFx(dt,board);
   // barco
   const Lb=B.boatSeg.L;
   if(B.boatRide&&B.tokens){const k=B.tokens[G.players.indexOf(B.boatRide)];if(k&&k.path){B.boatArc=Math.min(Lb-7.5,Math.max(7.5,k.e*Lb));B.boatDir=1}}
@@ -3831,17 +3859,18 @@ function loop(t){
   B.cloudRing.rotation.y+=dt*.004;
   B.beam.rotation.y=s*.9;
   for(const m of B.mist){const u=m.userData,a=u.a+s*.03;m.position.set(BRU.x+Math.cos(a)*u.r,u.h+Math.sin(s*.4+u.a)*.8,BRU.z+Math.sin(a)*u.r*.7)}
-  B.tideG.position.y+=((tideOpen()?0:-3.4)-B.tideG.position.y)*Math.min(1,dt*1.4);
-  if(B.floatG){const fo=!!G&&(G.board==='pt'||G.board==='cv'||G.board==='rf')&&(G.tide==='alta'||G.players.some(p=>NODES[p.pos].seg?.floatZone));B.floatG.position.y+=((fo?0:G&&G.board==='cv'?-4.6:-2.3)-B.floatG.position.y)*Math.min(1,dt*1.4)}
+  B.tideG.position.y+=((tideOpen()?0:-3.4)-B.tideG.position.y)*Math.min(1,dt*.7);
+  if(B.floatG){const fo=!!G&&(G.board==='pt'||G.board==='cv'||G.board==='rf')&&(G.tide==='alta'||G.players.some(p=>NODES[p.pos].seg?.floatZone));B.floatG.position.y+=((fo?0:G&&G.board==='cv'?-4.6:-2.3)-B.floatG.position.y)*Math.min(1,dt*.7)}
   if(B.fallTex){B.fallTex.offset.y=s*1.7;B.foam.forEach((f,i)=>f.scale.y=.4+Math.abs(Math.sin(s*5+i*1.3))*.25)}
   if(B.sumau){const su=B.sumau,cx=B.cam.position.x-B.target.x,cz=B.cam.position.z-B.target.z,cl=Math.hypot(cx,cz)||1,rx=su.x-B.target.x,rz=su.z-B.target.z,al=(rx*cx+rz*cz)/cl,nr=board&&G.board==='pt'&&!B.overview&&al>-6&&al<45&&Math.abs(rx*cz-rz*cx)/cl<11;su.op+=((nr?.25:1)-su.op)*Math.min(1,dt*3);su.mats.forEach(m=>{m.opacity=su.op;m.depthWrite=su.op>.97})}
-  if(B.flood){const tl=G&&G.board==='pt'&&G.tide==='alta'?1.1:.15;B.flood.position.y+=(tl-B.flood.position.y)*Math.min(1,dt*.8)}
+  if(B.flood){const tl=G&&G.board==='pt'&&G.tide==='alta'?1.1:.15;B.flood.position.y+=(tl-B.flood.position.y)*Math.min(1,dt*.45)}
   if(B.antaM){const a=B.antaM,T=B.antaT[(G&&G.board==='pt'&&G.anta)||'Túnel de bambu'];if(T){const dx=T.x-a.position.x,dz=T.z-a.position.z,dd=Math.hypot(dx,dz),mv=dd>.08;
     if(mv){const st=Math.min(dd,dt*8);a.position.x+=dx/dd*st;a.position.z+=dz/dd*st;a.rotation.y=Math.atan2(dx,dz);a.position.y=height(a.position.x,a.position.z)+Math.abs(Math.sin(performance.now()/110))*.22}
     else{a.position.y=T.y;a.rotation.y+=Math.atan2(Math.sin(T.ry-a.rotation.y),Math.cos(T.ry-a.rotation.y))*Math.min(1,dt*3);a.userData.body.position.y=.72+Math.sin(performance.now()/900)*.04}
     a.userData.legs.forEach(l=>l.visible=mv);if(mv)a.userData.body.position.y=1.9}}
   // dia e noite
-  const nt=board?(G.board==='cv'?(G.night?.7:.38):G.night?1:0):0;if(B.cvGlow){const on=!(G&&G.board==='cv'&&G.tide==='alta');B.cvGlow.forEach(m=>m.emissiveIntensity+=((on?.95:.22)-m.emissiveIntensity)*Math.min(1,dt*1.5))}B.nightT=(B.nightT||0)+(nt-(B.nightT||0))*Math.min(1,dt*.7);const NT=B.nightT;
+  const nt=board?(G.board==='cv'?(G.night?.7:.38):G.night?1:0):0;if(B.cvGlow){const on=!(G&&G.board==='cv'&&G.tide==='alta');if(B.cvOn!==on){if(B.cvOn&&!on)B.cvFl=1.9;B.cvOn=on}
+       if(B.cvFl>0){B.cvFl-=dt;const f=B.cvFl,v=Math.sin(f*31+Math.sin(f*9)*4)>.8-f*.6?1.3:.15;B.cvGlow.forEach(m=>m.emissiveIntensity=v)}else B.cvGlow.forEach(m=>m.emissiveIntensity+=((on?.95:.22)-m.emissiveIntensity)*Math.min(1,dt*(on?1:2.5)))}B.nightT=(B.nightT||0)+(nt-(B.nightT||0))*Math.min(1,dt*.7);const NT=B.nightT;
   if(Math.abs(NT-(B.nApplied??-1))>.002){B.nApplied=NT;const dc=B.dayC,nc=B.nightC;
     B.skyU.top.value.copy(dc.top).lerp(nc.top,NT);B.skyU.hor.value.copy(dc.hor).lerp(nc.hor,NT);B.skyU.uNight.value=NT;
     B.scene.fog.color.copy(B.skyU.hor.value);B.seaU.fogColor.value.copy(B.skyU.hor.value);B.seaU.uNight.value=NT;
@@ -3875,7 +3904,7 @@ function loop(t){
     if(B.podium){const P=B.podium.c;B.want.set(P.x,P.y,P.z);ty=Math.sin((now-B.podium.t0)/1000*.35)*.7;tp=.22;td=26}
     else if(cn){const P=cn.k.g.position;B.want.set(P.x,P.y+1.2,P.z);ty=cn.y0+(now-cn.t0)/1000*.75;tp=.42;td=B.dist*.58}
     else if(f){B.want.set(f.node.x,f.node.y,f.node.z);td*=f.zoom||1}
-    else{const k=G.cur?B.tokens[G.players.indexOf(G.cur)]:null;if(k)B.want.set(k.g.position.x,k.g.position.y*.6,k.g.position.z);else if(G.board==='pt')B.want.set(PT.x,1,PT.z+6);else if(G.board==='cv')B.want.set(CV.x,1,CV.z+6);else if(G.board==='rf')B.want.set(RF.x,1,RF.z+6);else B.want.set(0,0,10)}}
+    else{if(B.ride||B.wake){td*=.62;tp=Math.max(.5,tp-.12)}const k=G.cur?B.tokens[G.players.indexOf(G.cur)]:null;if(k)B.want.set(k.g.position.x,k.g.position.y*.6,k.g.position.z);else if(G.board==='pt')B.want.set(PT.x,1,PT.z+6);else if(G.board==='cv')B.want.set(CV.x,1,CV.z+6);else if(G.board==='rf')B.want.set(RF.x,1,RF.z+6);else B.want.set(0,0,10)}}
   if(B.target.distanceToSquared(B.want)>150*150){B.target.copy(B.want);B.cy=ty;B.cp=tp;B.cd=td}
   const kk=1-Math.pow(.06,dt);
   let dy=ty-B.cy;dy=Math.atan2(Math.sin(dy),Math.cos(dy));B.cy+=dy*kk;B.cp+=(tp-B.cp)*kk;B.cd+=(td-B.cd)*kk;
@@ -3961,6 +3990,24 @@ function coinBurst(p,n,gain){
     m.rotation.order='YXZ';m.visible=false;B.scene.add(m);
     B.coinFx.push({m,k,p,gain,i,val:Math.floor(n/c)+(i<n%c?1:0),t:-i*(gain?.085:.04),d:gain?.5:.75,ox:Math.cos(a)*r,oz:Math.sin(a)*r,spin:8+Math.random()*6})}
 }
+// partículas leves (faíscas e respingos) e anéis de água dos passeios
+function fxEmit(x,y,z,vx,vy,vz,c,life){
+  if(!B.fxP||B.fxP.m.parent!==B.scene){const N=260,g=new THREE.BufferGeometry(),pos=new Float32Array(N*3).fill(-999);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N*3),3));
+    const cv=document.createElement('canvas');cv.width=cv.height=32;const x2=cv.getContext('2d'),gr=x2.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'#fff');gr.addColorStop(.45,'rgba(255,255,255,.85)');gr.addColorStop(1,'rgba(255,255,255,0)');x2.fillStyle=gr;x2.fillRect(0,0,32,32);
+    const m=new THREE.Points(g,new THREE.PointsMaterial({size:.5,map:new THREE.CanvasTexture(cv),vertexColors:true,transparent:true,depthWrite:false}));m.frustumCulled=false;B.scene.add(m);B.fxP={m,N,pos,v:new Float32Array(N*3),life:new Float32Array(N),i:0,C:new THREE.Color()}}
+  const P=B.fxP,i=P.i,a=P.m.geometry.attributes.color;P.i=(i+1)%P.N;P.pos.set([x,y,z],i*3);P.v.set([vx,vy,vz],i*3);P.life[i]=life;P.C.set(c);a.setXYZ(i,P.C.r,P.C.g,P.C.b);a.needsUpdate=true}
+function fxRing(x,y,z){
+  if(!B.rings||B.rings[0].parent!==B.scene){const g=new THREE.RingGeometry(.75,1,28).rotateX(-Math.PI/2);B.rings=[...Array(12)].map(()=>{const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));m.visible=false;B.scene.add(m);return m});B.ringI=0}
+  const m=B.rings[B.ringI++%12];m.position.set(x,y,z);m.userData.t=0;m.visible=true}
+function rideFx(dt,board){
+  const P=B.fxP;if(P){for(let i=0;i<P.N;i++){if(P.life[i]<=0)continue;P.life[i]-=dt;const j=i*3;if(P.life[i]<=0){P.pos[j+1]=-999;continue}P.v[j+1]-=13*dt;P.pos[j]+=P.v[j]*dt;P.pos[j+1]+=P.v[j+1]*dt;P.pos[j+2]+=P.v[j+2]*dt}P.m.geometry.attributes.position.needsUpdate=true}
+  if(B.rings)for(const m of B.rings)if(m.visible){const t=m.userData.t+=dt;m.scale.setScalar(1+t*2.6);m.material.opacity=.6*(1-t/1.3);if(t>1.3)m.visible=false}
+  const r=B.ride?.r,k=board&&B.tokens?(B.ride?B.tokens[G.players.indexOf(B.ride.p)]:B.wake):null;if(!k||!k.path){B.fxL=null;return}
+  const Q=k.g.position,L=B.fxL||Q.clone(),vx=(Q.x-L.x)/Math.max(dt,1e-3),vz=(Q.z-L.z)/Math.max(dt,1e-3),sp=Math.hypot(vx,vz)||1,nx=vz/sp,nz=-vx/sp;B.fxL=Q.clone();if(sp<.5)return;const R=Math.random;
+  if(r==='cart'){for(const sd of[1,-1])if(R()<.8)fxEmit(Q.x+nx*.62*sd,Q.y-.95,Q.z+nz*.62*sd,-vx*.15+nx*sd*(1+R()*2),2+R()*3,-vz*.15+nz*sd*(1+R()*2),R()<.5?0xffd04a:0xff8a24,.3+R()*.3)}
+  else if(r!=='zip'){const wl=G.board==='pt'&&B.flood?B.flood.position.y:0;if(height(Q.x,Q.z)>wl-.05)return;
+    for(let i=0;i<(r?3:2);i++){const sd=R()<.5?1:-1;fxEmit(Q.x+nx*sd*(r?1.3:1.6)-vx*.05,wl+.15,Q.z+nz*sd*(r?1.3:1.6)-vz*.05,nx*sd*(1+R()*1.5)-vx*.12,2+R()*2.5,nz*sd*(1+R()*1.5)-vz*.12,R()<.5?0xffffff:0xd2f2ff,.45+R()*.25)}
+    B.fxRt=(B.fxRt||0)+dt;if(B.fxRt>.2){B.fxRt=0;fxRing(Q.x-vx*.08,wl+.06,Q.z-vz*.08)}}}
 function coinFx(dt,board){
   if(!B.coinFx?.length)return;
   if(!board){B.coinFx.forEach(c=>B.scene.remove(c.m));B.coinFx=[];return}
@@ -4088,8 +4135,19 @@ function rideVehicle(s){const g=new THREE.Group(),M=(c,o={})=>new THREE.MeshStan
   const dy=s.ride==='cart'?-.55:s.ride==='turtle'?-.7:0,park=()=>{const T=dirAt(s.pts,s.cum,.5,new THREE.Vector3());g.position.set(s.pts[0].x,s.pts[0].y+dy,s.pts[0].z);g.rotation.y=Math.atan2(T.x,T.z)};
   g.userData={dy,park};park();return g}
 async function rideEdge(p,e){const s=e.seg,m=B.rideM?.get(s),r=s.ride;
-  say(r==='cart'?`${nm(p)} sobe no <b>carrinho da mina</b>!`:r==='zip'?`${nm(p)} desce de <b>tirolesa</b>!`:`${nm(p)} pega carona na <b>tartaruga</b>!`);SFX.whoosh();
-  if(m)B.ride={p,m};await walkToken(p,e.pts,{dur:Math.max(2.4,s.L/(r==='zip'?18:r==='cart'?13:9)),hop:0});B.ride=null;m?.userData.park()}
+  say(r==='cart'?`${nm(p)} sobe no <b>carrinho da mina</b>!`:r==='zip'?`${nm(p)} desce de <b>tirolesa</b>!`:`${nm(p)} pega carona na <b>tartaruga</b>!`);
+  const D=Math.max(2.4,s.L/(r==='zip'?18:r==='cart'?13:9));rideSfx(r,D/spd());
+  if(m)B.ride={p,m,r};await walkToken(p,e.pts,{dur:D,hop:0});B.ride=null;m?.userData.park()}
+// carrinho chacoalha no trilho, tirolesa assobia com o vento, tartaruga espirra água
+function rideSfx(r,D){if(SIM||!SND.ctx||!SND.on)return;
+  if(r==='cart'){hiss({dur:.5,vol:.1,f:5200,q:8,to:4000});for(let t=0;t<D-.1;t+=.42){tone(52+Math.random()*6,{t,dur:.45,type:'sawtooth',vol:.035,at:.04});for(const o of[0,.1]){tone(120+Math.random()*50,{t:t+o,dur:.05,type:'square',vol:.045,to:70});hiss({t:t+o,dur:.035,vol:.06,f:3600,q:4})}}tone(90,{t:D,dur:.2,vol:.12,to:50})}
+  else if(r==='zip'){tone(2600,{dur:.5,type:'triangle',vol:.04,to:2200});for(let t=0;t<D;t+=.45){const k=t/D;tone(900+k*900,{t,dur:.6,vol:.028,at:.25,to:950+k*950});hiss({t,dur:.7,vol:.11,f:600+k*1800,q:.9})}tone(120,{t:D,dur:.16,vol:.12,to:70})}
+  else{const sp=t=>{hiss({t,dur:.5,vol:.22,f:900,q:.6,type:'lowpass',to:280});tone(260,{t,dur:.14,vol:.07,to:720})};sp(0);sp(Math.max(.5,D-.3));for(let t=.6;t<D-.5;t+=.55)hiss({t,dur:.2,vol:.08,f:1400+Math.random()*500,q:1.2})}}
+// troca de maré/cristais: câmera vai até a rota que muda, com som de água ou de cristal
+function tideShow(){if(SIM)return;const sg=SEGS.filter(x=>x.tideZone&&x.a.board===G.board).sort((a,b)=>b.L-a.L)[0];if(!sg)return;
+  B.focus={node:sg.chain[sg.chain.length>>1],until:performance.now()+2900/spd(),zoom:1.2};
+  if(G.board==='cv'){if(G.tide==='alta')[91,88,84,79,72].forEach((n,i)=>tone(midi(n),{t:i*.3,dur:.5,type:'triangle',vol:.06}));else SFX.magic()}
+  else{hiss({dur:2.6,vol:.2,f:G.tide==='alta'?250:1100,q:.6,type:'lowpass',to:G.tide==='alta'?1100:250});for(let i=0;i<6;i++)tone(300+Math.random()*400,{t:.3+i*.3,dur:.1,vol:.04,to:900})}}
 async function boardTour(){
   if(OPT.skip||SIM)return;
   const L=NODES[G.lupa],stops=G.board==='rf'?[
@@ -4149,10 +4207,10 @@ async function playMatch(){
     if(!G.turn){
     if(G.brk)for(const[l,r]of Object.entries(G.brk)){if(r<G.round){delete G.brk[l];brkSign(l,false);say(`A <b>${l}</b> foi consertada e está aberta de novo!`,null);SFX.success();await wait(1600)}else brkSign(l,true)}
     if(G.night!==wasNight){G.night?SFX.hoot():SFX.chirp();say(G.night?'A noite caiu! Os vaga-lumes acendem e os animais <b>noturnos</b> saem da toca.':'O sol nasceu! Os animais do dia voltam a aparecer.',null);await wait(2000);if(G.night)await coach('night')}
-    if(G.round>1&&G.board==='cv'){const was=Math.floor((G.round-1)/2)%2?'alta':'baixa';if(was!==G.tide){say(G.tide==='alta'?'Os <b>cristais se apagaram</b>! A Ponte de cristal fica no escuro, e o Barco do lago e a Fenda secreta ficam livres.':'Os <b>cristais acenderam</b>! A Ponte de cristal brilha sobre o lago, o barco fica preso no cais e a fenda se fecha.',null);await wait(1800)}}
-    else if(G.round>1&&G.board==='rf'){const was=Math.floor((G.round-1)/2)%2?'alta':'baixa';if(was!==G.tide){say(G.tide==='alta'?'A <b>maré subiu</b>! O banco de areia sumiu e a tartaruga-táxi está esperando.':'A <b>maré baixou</b>! O banco de areia apareceu e a tartaruga foi embora.',null);await wait(1800)}}
-    else if(G.round>1&&G.board==='pt'){const was=G.board==='pt'&&Math.floor((G.round-1)/2)%2?'alta':'baixa';if(was!==G.tide){say(G.tide==='alta'?'Chegou a <b>cheia</b>! O rio sobe: a Trilha das pedras alaga e a Balsa do igapó flutua.':'Chegou a <b>seca</b>! O rio baixa: a Trilha das pedras reabre e a balsa encalha.',null);await wait(1800)}}
-    else if(G.round>1){say(G.tide==='alta'?'A maré subiu! O banco de areia para o Arquipélago está fechado nesta rodada.':'A maré baixou! O banco de areia para o Arquipélago está aberto.',null);await wait(1500);if(G.tide==='alta')await coach('tide','#tidePill')}
+    if(G.round>1&&G.board==='cv'){const was=Math.floor((G.round-1)/2)%2?'alta':'baixa';if(was!==G.tide){tideShow();say(G.tide==='alta'?'Os <b>cristais se apagaram</b>! A Ponte de cristal fica no escuro, e o Barco do lago e a Fenda secreta ficam livres.':'Os <b>cristais acenderam</b>! A Ponte de cristal brilha sobre o lago, o barco fica preso no cais e a fenda se fecha.',null);await wait(2700)}}
+    else if(G.round>1&&G.board==='rf'){const was=Math.floor((G.round-1)/2)%2?'alta':'baixa';if(was!==G.tide){tideShow();say(G.tide==='alta'?'A <b>maré subiu</b>! O banco de areia sumiu e a tartaruga-táxi está esperando.':'A <b>maré baixou</b>! O banco de areia apareceu e a tartaruga foi embora.',null);await wait(2700)}}
+    else if(G.round>1&&G.board==='pt'){const was=G.board==='pt'&&Math.floor((G.round-1)/2)%2?'alta':'baixa';if(was!==G.tide){tideShow();say(G.tide==='alta'?'Chegou a <b>cheia</b>! O rio sobe: a Trilha das pedras alaga e a Balsa do igapó flutua.':'Chegou a <b>seca</b>! O rio baixa: a Trilha das pedras reabre e a balsa encalha.',null);await wait(2700)}}
+    else if(G.round>1){tideShow();say(G.tide==='alta'?'A maré subiu! O banco de areia para o Arquipélago está fechado nesta rodada.':'A maré baixou! O banco de areia para o Arquipélago está aberto.',null);await wait(2300);if(G.tide==='alta')await coach('tide','#tidePill')}
     if(G.round>1&&G.round%3===0)await islandNews();
     await rollWeather();
     if(G.round===finalFrom()&&G.maxRound>=6)await retaFinal();
@@ -4698,7 +4756,8 @@ function roll(p,n,edie=false){
   });
 }
 function footstep(e){if(SIM||!SND.ctx||!SND.on)return;const sg=e.seg,b=G.board,z=NODES[e.to].zone;
-  if(e.kind==='bridge'||sg.floatZone){tone(210,{dur:.06,type:'square',vol:.045,to:130});hiss({dur:.05,vol:.1,f:1300,q:2})}
+  if(sg.floatZone){const f=160+Math.random()*60;tone(f,{dur:.24,type:'sawtooth',vol:.035,at:.06,to:f*.75,det:25});tone(f*1.5,{t:.04,dur:.16,type:'square',vol:.014,to:f*1.1});hiss({t:.03,dur:.35,vol:.08,f:600,q:.7,type:'lowpass',to:250})}
+  else if(e.kind==='bridge'||NODES[e.to].deck){tone(210,{dur:.06,type:'square',vol:.045,to:130});hiss({dur:.05,vol:.1,f:1300,q:2})}
   else if(b==='cv'){const f=1700+Math.random()*900;tone(f,{dur:.3,vol:.045,to:f*1.2});tone(f*1.5,{t:.05,dur:.35,vol:.025})}
   else if(sg.kind==='sand'&&b==='pt'){tone(140,{dur:.07,vol:.14,to:90});hiss({dur:.04,vol:.08,f:2200,q:1.5})}
   else if(sg.kind==='sand'||b==='rf'||z==='remoto'||z==='recife')hiss({dur:.14,vol:.15,f:1500,q:.6,type:'lowpass'});
@@ -4722,7 +4781,7 @@ async function move(p,n){
       if(e.first&&e.kind!=='walk'){p.cross++;if(!p.cpu)stat('cross');if(p.perk==='boti'){p.coins+=5;floatText(p,'+5','#2a62c9');renderHUD()}}
       if(e.kind==='boat'){say(`${nm(p)} embarca no barco de volta à ilha principal.`);SFX.horn();B.boatRide=p;await walkToken(p,e.pts,{dur:3.6,hop:0});B.boatRide=null;B.boatBack=true}
       else if(e.kind==='ride')await rideEdge(p,e);
-      else await walkToken(p,e.pts);
+      else{B.wake=e.seg.floatZone?k:null;await walkToken(p,e.pts);B.wake=null}
       alive();
       p.pos=e.to;{const x=toyNear(p,k.g.position);if(x){left+=x;n+=x;if(B.stepL)B.stepL.d.textContent=left}}
       if(!NODES[p.pos].key){left--;SFX.step(n-left);footstep(e);p.trail.push(p.pos);if(B.stepL)B.stepL.d.textContent=left||'';settle();mark()}
@@ -5563,4 +5622,5 @@ sndLabels();document.body.classList.toggle('calm',!!OPT.calm);applyFs();
   bar.style.width='100%';await sleep(200);go('title');
   setTimeout(()=>{const ids=[...ANIMALS.map(a=>a.id),...EVC.map(e=>e.id)];let k=0;const nx=()=>{if(k<ids.length)preImg([ids[k++]]).then(()=>setTimeout(nx,40))};nx()},1800)})();
 </script>
+<script>if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>
 </html>
