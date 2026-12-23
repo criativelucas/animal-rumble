@@ -1,7 +1,7 @@
 {
  "name": "Animal Rumble",
  "short_name": "Animal Rumble",
- "description": "Jogo de tabuleiro 3D com animais: quatro mapas, passeios de carrinho, tirolesa e tartaruga, cartas para colecionar e a caça à Lupa Dourada. Jogue grátis no navegador.",
+ "description": "Jogo de tabuleiro 3D com animais: cinco ilhas, 10 exploradores, 20 minijogos, 350 cartas para colecionar e a caça à Lupa Dourada. Jogue grátis no navegador.",
  "lang": "pt-BR",
  "start_url": "./",
  "scope": "./",
